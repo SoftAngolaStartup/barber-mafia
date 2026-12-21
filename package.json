@@ -1,0 +1,22 @@
+{
+  "name": "barber-mafia",
+  "version": "1.0.0",
+  "description": "Barber Mafia — agendamento (app no telemóvel) + API com SQLite + bot WhatsApp opcional (Baileys)",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "whatsapp": "WHATSAPP_BOT=1 node src/server.js",
+    "backup": "node src/backup.js"
+  },
+  "dependencies": {
+    "baileys": "^7.2.4",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

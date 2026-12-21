@@ -1,0 +1,33 @@
+# Blueprint Render (plano grátis): serviço web Node que serve a app + API.
+# Ligar: dashboard.render.com → New → Blueprint → escolhe este repo (ou usa o link no README).
+# Limites do plano grátis (honesto): adormece após ~15 min sem pedidos (o 1º pedido demora ~1 min)
+# e o disco é efémero — a BD SQLite perde-se em cada redeploy/reinicio.
+# Para persistir: disco pago no Render ou migrar a BD para um Postgres/externo grátis.
+services:
+  - type: web
+    name: barber-mafia
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SHOP_NAME
+        value: Barber Mafia
+      - key: SLOT_STEP
+        value: "60"
+      - key: MIN_NOTICE
+        value: "60"
+      - key: MAX_ACTIVE_PER_PHONE
+        value: "2"
+      - key: DB_FILE
+        value: ./data/barber-mafia.db
+      - key: WHATSAPP_BOT
+        value: "0"
+      # Preencher no dashboard (Settings → Environment) — não vão para o git:
+      - key: BASE_URL
+        sync: false        # ex.: https://barber-mafia.onrender.com (a URL que o Render der)
+      - key: WHATSAPP_NUMBER
+        sync: false        # só dígitos com indicativo, ex.: 244923000000

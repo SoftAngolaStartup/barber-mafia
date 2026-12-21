@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>BARBER MAFIA — Agendamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --orange:#ff7a1a;
+  --orange-2:#ff9d3f;
+  --orange-3:#e85d04;
+  --navy:#070d1f;
+  --navy-2:#0b1430;
+  --card:#1a2542;
+  --card-2:#141d36;
+  --stroke:#273458;
+  --white:#f4f6fb;
+  --muted:#8b96b8;
+  --green:#22c55e;
+  --wa:#25d366;
+  --wa-dark:#075e54;
+  --wa-dark2:#0b141a;
+  --radius:20px;
+  --shadow-orange:0 10px 30px -8px rgba(255,122,26,.55);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Inter',sans-serif;
+  background:#04070f;
+  color:var(--white);
+  display:flex;align-items:center;justify-content:center;
+  min-height:100dvh;
+  overflow:hidden;
+}
+/* ===== Phone frame (mobile-first) ===== */
+#app{
+  position:relative;
+  width:100%;max-width:430px;height:100dvh;
+  background:var(--navy);
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+@media(min-width:480px){
+  #app{height:min(880px,94dvh);border-radius:36px;box-shadow:0 40px 90px -20px rgba(0,0,0,.85),0 0 0 6px #111a30,0 0 0 8px #26304f}
+}
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;transform:translateX(60px);
+  transition:opacity .38s ease,transform .38s cubic-bezier(.22,.9,.3,1);
+  background:var(--navy);
+  overflow:hidden;
+}
+.screen.active{opacity:1;pointer-events:auto;transform:translateX(0);z-index:2}
+.screen.exit-left{transform:translateX(-60px)}
+h1,h2,.brand{font-family:'Exo',sans-serif;font-style:italic;font-weight:900;letter-spacing:.5px}
+button{font-family:'Inter',sans-serif;border:none;cursor:pointer}
+
+/* ===== SPLASH ===== */
+#splash{
+  align-items:center;justify-content:center;
+  background:
+    radial-gradient(120% 70% at 85% -5%,rgba(255,157,63,.55),transparent 55%),
+    radial-gradient(130% 80% at 0% 110%,rgba(255,122,26,.4),transparent 55%),
+    linear-gradient(160deg,#0b1430 0%,#070d1f 45%,#150a05 130%);
+}
+.splash-logo{animation:splashIn 1.1s cubic-bezier(.2,1.2,.3,1) both}
+.splash-logo .scissors{font-size:56px;animation:float 3s ease-in-out infinite}
+.splash-logo h1{font-size:44px;line-height:1;text-align:center;
+  background:linear-gradient(95deg,var(--orange) 10%,var(--orange-2) 55%,#fff 130%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 8px 24px rgba(255,122,26,.4));}
+.splash-logo p{margin-top:10px;text-align:center;color:var(--muted);letter-spacing:6px;font-size:12px;font-weight:600;text-transform:uppercase;animation:splashIn 1.1s .25s cubic-bezier(.2,1.2,.3,1) both}
+.splash-bar{width:150px;height:4px;background:rgba(255,255,255,.12);border-radius:99px;margin-top:36px;overflow:hidden;animation:splashIn 1s .4s both}
+.splash-bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,var(--orange),var(--orange-2));animation:load 1.6s ease-in-out forwards}
+@keyframes splashIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes load{to{width:100%}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+/* ===== HEADER ===== */
+.header{background:linear-gradient(135deg,var(--orange) 0%,var(--orange-3) 100%);padding:calc(14px + env(safe-area-inset-top)) 20px 18px;border-radius:0 0 28px 28px;box-shadow:var(--shadow-orange)}
+.header-row{display:flex;align-items:center;gap:14px}
+.back-btn{width:38px;height:38px;border-radius:12px;background:rgba(0,0,0,.18);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.back-btn:active{transform:scale(.88)}
+.header .logo{font-family:'Exo';font-style:italic;font-weight:900;font-size:22px;flex:1}
+.header .logo small{display:block;font-family:'Inter';font-style:normal;font-weight:600;font-size:10px;letter-spacing:3px;opacity:.85}
+.header h2{font-size:20px;margin-top:2px}
+
+/* ===== STEP INDICATOR ===== */
+.step-wrap{padding:20px 20px 0}
+.step-label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.step-label b{color:var(--orange)}
+.progress{height:6px;background:var(--card-2);border-radius:99px;margin-top:8px;overflow:hidden;border:1px solid var(--stroke)}
+.progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--orange),var(--orange-2));width:0%;transition:width .6s cubic-bezier(.22,.9,.3,1);box-shadow:0 0 12px rgba(255,122,26,.7)}
+
+/* ===== CONTENT / SCROLL ===== */
+.content{flex:1;overflow-y:auto;padding:18px 20px 12px;scrollbar-width:none}
+.content::-webkit-scrollbar{display:none}
+
+/* ===== BARBER SCREEN ===== */
+.barber-photo-wrap{position:relative;margin-top:6px;border-radius:26px;overflow:hidden;height:340px;
+  background:linear-gradient(180deg,#24315c,var(--card-2));border:1px solid var(--stroke);
+  box-shadow:0 24px 50px -20px rgba(0,0,0,.7)}
+.barber-photo{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;transition:opacity .3s,transform .3s}
+.barber-photo svg{width:100%;height:100%}
+.barber-photo.fade-out{opacity:0;transform:scale(1.04)}
+.barber-tag{position:absolute;top:14px;left:14px;background:rgba(7,13,31,.75);backdrop-filter:blur(6px);padding:7px 14px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--orange-2);border:1px solid rgba(255,122,26,.4)}
+.barber-name-row{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 4px}
+.barber-name{font-family:'Exo';font-style:italic;font-weight:800;font-size:26px}
+.barber-id{font-family:'Exo';font-weight:900;font-size:30px;color:var(--stroke);transition:color .3s}
+.barber-id.hot{color:var(--orange)}
+.barber-sub{color:var(--muted);font-size:13px;margin:0 2px}
+.dots{display:flex;gap:10px;justify-content:center;margin:18px 0 4px}
+.dot{width:44px;height:44px;border-radius:14px;background:var(--card-2);border:1px solid var(--stroke);color:var(--muted);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .25s cubic-bezier(.3,1.4,.5,1)}
+.dot.sel{background:linear-gradient(135deg,var(--orange),var(--orange-3));color:#fff;border-color:transparent;transform:translateY(-4px) scale(1.08);box-shadow:var(--shadow-orange)}
+
+/* ===== SERVICE CARDS ===== */
+.summary-card{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--stroke);border-radius:18px;padding:12px;margin-bottom:14px;animation:slideUp .45s both}
+.summary-card .mini-avatar{width:52px;height:52px;border-radius:14px;overflow:hidden;background:#24315c;flex:none}
+.summary-card .mini-avatar svg{width:100%;height:100%}
+.summary-card b{font-family:'Exo';font-style:italic;font-size:16px}
+.summary-card span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.svc{display:flex;gap:14px;align-items:center;background:var(--card);border:1.5px solid var(--stroke);border-radius:18px;padding:12px;margin-bottom:12px;transition:all .25s;animation:slideUp .45s both;animation-delay:calc(var(--i)*.07s)}
+.svc.sel{border-color:var(--orange);background:linear-gradient(120deg,rgba(255,122,26,.14),var(--card));box-shadow:0 8px 24px -10px rgba(255,122,26,.5);transform:scale(1.015)}
+.svc-img{width:62px;height:62px;border-radius:14px;overflow:hidden;flex:none;background:linear-gradient(135deg,#2a3866,#131c34)}
+.svc-img svg{width:100%;height:100%}
+.svc-info{flex:1;min-width:0}
+.svc-info b{font-size:15px}
+.svc-info p{color:var(--muted);font-size:11.5px;margin-top:2px}
+.svc-info .meta{margin-top:5px;display:flex;gap:10px;font-size:11px;font-weight:700}
+.svc-info .price{color:var(--orange-2)}
+.svc-info .dur{color:var(--muted)}
+.svc-check{width:26px;height:26px;border-radius:50%;border:2px solid var(--stroke);flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent;transition:all .25s cubic-bezier(.3,1.5,.5,1)}
+.svc.sel .svc-check{background:var(--orange);border-color:var(--orange);color:#fff;transform:scale(1.15)}
+
+/* ===== CALENDAR ===== */
+.cal{background:var(--card);border:1px solid var(--stroke);border-radius:20px;padding:16px;margin-bottom:14px;animation:slideUp .45s .05s both}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-head b{font-family:'Exo';font-style:italic;font-size:17px;text-transform:capitalize}
+.cal-nav{width:34px;height:34px;border-radius:10px;background:var(--card-2);color:var(--white);border:1px solid var(--stroke);font-size:15px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-grid .dow{font-size:10px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0;text-transform:uppercase}
+.day{aspect-ratio:1;border-radius:12px;background:var(--card-2);border:1px solid transparent;color:var(--white);font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.day:not(:disabled):active{transform:scale(.9)}
+.day.off{opacity:.22;pointer-events:none}
+.day.today{border-color:var(--stroke)}
+.day.sel{background:linear-gradient(135deg,var(--orange),var(--orange-3));box-shadow:var(--shadow-orange);transform:scale(1.08)}
+.section-title{font-size:12px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin:16px 0 10px}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.time{background:var(--card);border:1.5px solid var(--stroke);border-radius:14px;padding:13px 4px;font-weight:700;font-size:14px;color:var(--white);text-align:center;transition:all .2s;animation:slideUp .4s both;animation-delay:calc(var(--i)*.05s)}
+.time:not(.taken):active{transform:scale(.93)}
+.time.sel{background:linear-gradient(135deg,var(--orange),var(--orange-3));border-color:transparent;box-shadow:var(--shadow-orange)}
+.time.taken{opacity:.3;text-decoration:line-through;pointer-events:none}
+
+/* ===== REVIEW ===== */
+.review-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 18px;animation:slideUp .45s both}
+.review-hero .big-avatar{width:110px;height:110px;border-radius:30px;overflow:hidden;border:2px solid var(--orange);box-shadow:var(--shadow-orange);background:#24315c}
+.review-hero .big-avatar svg{width:100%;height:100%}
+.review-hero h2{font-size:22px;margin-top:14px}
+.review-hero .chip{display:inline-block;margin-top:8px;background:rgba(255,122,26,.15);border:1px solid rgba(255,122,26,.5);color:var(--orange-2);padding:7px 18px;border-radius:99px;font-weight:700;font-size:13px}
+.review-rows{background:var(--card);border:1px solid var(--stroke);border-radius:20px;overflow:hidden;animation:slideUp .45s .1s both}
+.rrow{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;border-bottom:1px solid var(--stroke)}
+.rrow:last-child{border-bottom:none}
+.rrow span{color:var(--muted);font-size:13px}
+.rrow b{font-size:14px}
+.rrow b.hl{color:var(--orange-2)}
+.rrow.total b{color:var(--orange);font-size:18px;font-family:'Exo';font-style:italic}
+
+/* ===== CONFIRMATION ===== */
+#confirm{background:radial-gradient(120% 80% at 50% -10%,rgba(255,157,63,.5),transparent 60%),linear-gradient(160deg,#ff7a1a,#c2410c 70%,#7c2d12);align-items:center;justify-content:center;text-align:center;padding:24px}
+.check-ring{width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.15);border:3px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;animation:pop .7s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 0 0 18px rgba(255,255,255,.08)}
+.check-ring svg{width:60px;height:60px}
+.check-ring path{stroke:#fff;stroke-width:7;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .6s .35s forwards}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+#confirm h1{font-size:30px;margin-top:24px;animation:slideUp .5s .4s both}
+#confirm p{color:rgba(255,255,255,.85);font-size:14px;margin-top:8px;animation:slideUp .5s .5s both}
+.confirm-card{background:rgba(7,13,31,.82);backdrop-filter:blur(8px);border-radius:20px;padding:18px;width:100%;margin-top:26px;text-align:left;border:1px solid rgba(255,255,255,.15);animation:slideUp .5s .6s both}
+.confirm-card .rrow{border-color:rgba(255,255,255,.1)}
+.confirm-card .rrow span{color:rgba(255,255,255,.6)}
+
+/* ===== WHATSAPP ===== */
+#whatsapp{background:var(--wa-dark2)}
+.wa-header{background:var(--wa-dark);padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:12px;flex:none}
+.wa-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--orange-3));display:flex;align-items:center;justify-content:center;font-family:'Exo';font-style:italic;font-weight:900;font-size:16px}
+.wa-header b{font-size:15px}
+.wa-header span{display:block;font-size:11px;color:#8696a0}
+.wa-header .wa-icons{margin-left:auto;color:#aebac1;display:flex;gap:16px;font-size:17px}
+.chat{flex:1;overflow-y:auto;padding:16px 12px;background:
+  radial-gradient(rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:22px 22px;background-color:#0b141a;scrollbar-width:none}
+.chat::-webkit-scrollbar{display:none}
+.msg{max-width:82%;padding:10px 12px 6px;border-radius:12px;font-size:13.5px;line-height:1.45;margin-bottom:10px;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.3);animation:msgIn .35s cubic-bezier(.2,.9,.3,1.2) both}
+.msg.bot{background:#1f2c34;border-top-left-radius:0;align-self:flex-start;transform-origin:left bottom}
+.msg.user{background:#005c4b;border-top-right-radius:0;align-self:flex-end;transform-origin:right bottom}
+.msg .time{float:right;font-size:10px;color:#8696a0;margin:6px 0 2px 10px;display:inline-flex;align-items:center;gap:3px}
+.msg .time svg{width:14px;height:10px}
+.chat{display:flex;flex-direction:column;align-items:flex-start}
+.chat .msg.user{margin-left:auto}
+@keyframes msgIn{from{opacity:0;transform:translateY(14px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}
+.wa-card{background:#1f2c34;border-radius:14px;overflow:hidden;margin:8px 0;border:1px solid rgba(255,255,255,.06)}
+.wa-card .wc-photo{height:130px;background:linear-gradient(180deg,#24315c,#131c34);position:relative}
+.wa-card .wc-photo svg{width:100%;height:100%}
+.wa-card .wc-body{padding:12px}
+.wa-card .wc-body b{font-family:'Exo';font-style:italic;font-size:15px}
+.wa-card .wc-body p{color:#8696a0;font-size:12px;margin-top:4px}
+.wa-card .wc-body .wc-when{color:#ff9d3f;font-weight:700;font-size:12.5px;margin-top:6px}
+.wa-quick{flex:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#0b141a;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.wa-quick::-webkit-scrollbar{display:none}
+.qbtn{flex:none;background:#1f2c34;color:#00a5f4;border:1px solid rgba(0,165,244,.5);border-radius:99px;padding:9px 16px;font-size:13px;font-weight:600;transition:transform .15s;animation:slideUp .3s both}
+.qbtn:active{transform:scale(.92)}
+
+/* ===== FOOTER / BUTTONS ===== */
+.footer{padding:12px 20px calc(18px + env(safe-area-inset-bottom));flex:none}
+.primary-btn{width:100%;padding:17px;border-radius:18px;background:linear-gradient(135deg,var(--orange),var(--orange-3));color:#fff;font-family:'Exo';font-style:italic;font-weight:800;font-size:16px;letter-spacing:.5px;box-shadow:var(--shadow-orange);transition:transform .15s,opacity .2s;animation:slideUp .4s both}
+.primary-btn:active{transform:scale(.96)}
+.primary-btn:disabled{opacity:.4;box-shadow:none}
+.primary-btn .price-tag{background:rgba(0,0,0,.25);padding:3px 10px;border-radius:99px;font-size:13px;margin-left:8px;font-family:'Inter';font-style:normal}
+.ghost-btn{width:100%;padding:15px;border-radius:18px;background:transparent;color:var(--orange-2);border:1.5px solid var(--stroke);font-weight:700;font-size:14px;margin-top:10px;transition:transform .15s}
+.ghost-btn:active{transform:scale(.96)}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.fade-swap{animation:fadeSwap .35s ease}
+@keyframes fadeSwap{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SPLASH -->
+  <section class="screen active" id="splash">
+    <div class="splash-logo">
+      <div class="scissors">✂️</div>
+      <h1>BARBER<br>MAFIA</h1>
+      <p>Cortes &amp; Estilo</p>
+    </div>
+    <div class="splash-bar"><i></i></div>
+  </section>
+
+  <!-- BARBER -->
+  <section class="screen" id="barber">
+    <div class="header">
+      <div class="header-row">
+        <div class="logo">BARBER MAFIA<small>CABELEIREIRO MASCULINO</small></div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="step-wrap">
+        <div class="step-label"><span>PASSO <b>1</b>/4</span><span>ESCOLHE O TEU BARBEIRO</span></div>
+        <div class="progress"><i id="pb1" style="width:25%"></i></div>
+      </div>
+      <div class="barber-photo-wrap" style="margin-top:18px">
+        <div class="barber-photo" id="barberPhoto"></div>
+        <div class="barber-tag" id="barberTag"></div>
+      </div>
+      <div class="barber-name-row">
+        <div class="barber-name" id="barberName"></div>
+        <div class="barber-id" id="barberId"></div>
+      </div>
+      <div class="barber-sub" id="barberSub"></div>
+      <div class="dots" id="barberDots"></div>
+    </div>
+    <div class="footer">
+      <button class="primary-btn" onclick="go('service')">AGENDAR CITA ▸</button>
+    </div>
+  </section>
+
+  <!-- SERVICE -->
+  <section class="screen" id="service">
+    <div class="header">
+      <div class="header-row">
+        <button class="back-btn" onclick="go('barber')">‹</button>
+        <div class="logo">BARBER MAFIA<small>PASSO 2 — SERVIÇO</small></div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="step-wrap" style="padding:0">
+        <div class="step-label"><span>PASSO <b>2</b>/4</span><span>ESCOLHE O SERVIÇO</span></div>
+        <div class="progress"><i id="pb2" style="width:50%"></i></div>
+      </div>
+      <div class="summary-card" id="svcSummary" style="margin-top:16px"></div>
+      <div id="serviceList"></div>
+    </div>
+    <div class="footer">
+      <button class="primary-btn" id="serviceNext" disabled onclick="go('datetime')">CONTINUAR <span class="price-tag" id="svcPrice">—</span></button>
+    </div>
+  </section>
+
+  <!-- DATE & TIME -->
+  <section class="screen" id="datetime">
+    <div class="header">
+      <div class="header-row">
+        <button class="back-btn" onclick="go('service')">‹</button>
+        <div class="logo">BARBER MAFIA<small>PASSO 3 — DATA &amp; HORA</small></div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="step-wrap" style="padding:0">
+        <div class="step-label"><span>PASSO <b>3</b>/4</span><span>DATA &amp; HORÁRIO</span></div>
+        <div class="progress"><i id="pb3" style="width:75%"></i></div>
+      </div>
+      <div class="cal" style="margin-top:16px">
+        <div class="cal-head">
+          <button class="cal-nav" onclick="shiftMonth(-1)">‹</button>
+          <b id="calTitle"></b>
+          <button class="cal-nav" onclick="shiftMonth(1)">›</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="section-title">Horários disponíveis</div>
+      <div class="times" id="timeGrid"></div>
+    </div>
+    <div class="footer">
+      <button class="primary-btn" id="dtNext" disabled onclick="go('review')">CONTINUAR ▸</button>
+    </div>
+  </section>
+
+  <!-- REVIEW -->
+  <section class="screen" id="review">
+    <div class="header">
+      <div class="header-row">
+        <button class="back-btn" onclick="go('datetime')">‹</button>
+        <div class="logo">BARBER MAFIA<small>PASSO 4 — REVISÃO</small></div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="step-wrap" style="padding:0">
+        <div class="step-label"><span>PASSO <b>4</b>/4</span><span>CONFIRMA A TUA RESERVA</span></div>
+        <div class="progress"><i id="pb4" style="width:100%"></i></div>
+      </div>
+      <div class="review-hero" id="reviewHero"></div>
+      <div class="review-rows" id="reviewRows"></div>
+    </div>
+    <div class="footer">
+      <button class="primary-btn" onclick="confirmBooking()">CONFIRMAR CITA ✓</button>
+    </div>
+  </section>
+
+  <!-- CONFIRMATION -->
+  <section class="screen" id="confirm">
+    <div class="check-ring">
+      <svg viewBox="0 0 52 52"><path d="M10 27 L22 39 L43 14"/></svg>
+    </div>
+    <h1>CITA AGENDADA</h1>
+    <p>A tua reserva foi registada com sucesso!<br>Apresenta este resumo na barbearia.</p>
+    <div class="confirm-card" id="confirmCard"></div>
+    <div style="width:100%;margin-top:18px;animation:slideUp .5s .75s both">
+      <button class="primary-btn" style="background:#fff;color:var(--orange-3)" onclick="openWhatsApp()">CONTINUAR NO WHATSAPP ▸</button>
+      <button class="ghost-btn" style="color:#fff;border-color:rgba(255,255,255,.4)" onclick="restart()">NOVO AGENDAMENTO</button>
+    </div>
+  </section>
+
+  <!-- WHATSAPP -->
+  <section class="screen" id="whatsapp">
+    <div class="wa-header">
+      <div class="wa-avatar">BM</div>
+      <div><b>Barber Mafia</b><span id="waStatus">online</span></div>
+      <div class="wa-icons">📹 📞 ⋮</div>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="wa-quick" id="waQuick"></div>
+  </section>
+
+</div>
+
+<script>
+/* ============ DADOS (separados da apresentação) ============ */
+const BARBERS = [
+  { id:1, name:'Rui "Lâmina" Mendes',  tag:'BARBEIRO SÉNIOR', sub:'Especialista em degradê e barboterapia',  skin:'#8d5524', hair:'#1b1b1b', shirt:'#1a2542' },
+  { id:2, name:'Kelson "Navalha" Silva',tag:'BARBEIRO MASTER', sub:'Especialista em navalhado clássico',     skin:'#6f4322', hair:'#0d0d0d', shirt:'#14203f' },
+  { id:3, name:'Adão "Risco" Ferreira', tag:'BARBEIRO PRO',    sub:'Especialista em desenhos e freestyle',   skin:'#a0663a', hair:'#241407', shirt:'#1a2542' },
+  { id:4, name:'Bruno "Máquina" Costa', tag:'BARBEIRO PRO',    sub:'Especialista em cortes modernos',        skin:'#7c4a21', hair:'#111',    shirt:'#101a33' },
+  { id:5, name:'Élio "Toque" Baptista', tag:'BARBEIRO JÚNIOR', sub:'Especialista em acabamento e barba',     skin:'#5f3a1c', hair:'#181818', shirt:'#1a2542' },
+];
+const SERVICES = [
+  { id:'corte',  name:'Corte Masculino',      desc:'Degradê, social ou moicano à tua escolha', price:3500, mins:45, icon:'✂️' },
+  { id:'barba',  name:'Barba Completa',        desc:'Toalha quente, navalha e óleo finalizador', price:2500, mins:30, icon:'🪒' },
+  { id:'combo',  name:'Corte + Barba',         desc:'O pacote completo do homem moderno',        price:5500, mins:75, icon:'🔥' },
+  { id:'pezinho',name:'Pézinho / Acabamento',  desc:'Contornos definidos e acabamento preciso',  price:1500, mins:20, icon:'💈' },
+  { id:'black',  name:'Pigmentação / Black',   desc:'Disfarce de falhas com pigmento natural',   price:4000, mins:40, icon:'🖌️' },
+];
+const TIME_SLOTS = ['08:00','09:00','10:00','11:00','12:00','14:00','15:00','16:00','17:00','18:00','19:00'];
+const CLIENT = { name:'Cliente Mafia', phone:'+244 900 000 000' };
+const DAYS_PT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+/* ============ ESTADO ============ */
+const state = {
+  barber: BARBERS[0],
+  service: null,
+  date: null,        // Date object
+  time: null,
+  viewYear: new Date().getFullYear(),
+  viewMonth: new Date().getMonth(),
+  taken: {},         // 'YYYY-MM-DD|HH:MM' -> true
+  screen: 'splash',
+};
+
+const fmtKz = v => v.toLocaleString('pt-AO') + ' Kz';
+const fmtDate = d => d.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const key = d => d.toISOString().slice(0,10);
+
+/* ============ NAVEGAÇÃO ============ */
+function go(id){
+  const cur = document.querySelector('.screen.active');
+  const nxt = document.getElementById(id);
+  if (cur === nxt) return;
+  cur.classList.add('exit-left');
+  cur.classList.remove('active');
+  nxt.classList.add('active');
+  state.screen = id;
+  setTimeout(()=>cur.classList.remove('exit-left'), 400);
+  if (id==='service') renderServices();
+  if (id==='datetime') renderCalendar();
+  if (id==='review') renderReview();
+}
+function restart(){
+  state.service=null; state.date=null; state.time=null;
+  buildDots(); renderBarber(true);
+  go('barber');
+}
+
+/* ============ AVATARES SVG (fotografia ilustrativa) ============ */
+function avatarSVG(b){
+  return `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMax slice">
+    <rect width="200" height="200" fill="transparent"/>
+    <circle cx="100" cy="72" r="38" fill="${b.skin}"/>
+    <path d="M62 66 Q62 26 100 26 Q138 26 138 66 L138 58 Q138 40 100 40 Q62 40 62 58 Z" fill="${b.hair}"/>
+    <path d="M60 60 Q100 40 140 60 L140 52 Q100 30 60 52 Z" fill="${b.hair}"/>
+    <rect x="40" y="112" width="120" height="88" rx="34" fill="${b.shirt}"/>
+    <rect x="86" y="106" width="28" height="24" rx="8" fill="${b.skin}"/>
+    <rect x="60" y="112" width="80" height="14" rx="7" fill="#0d1428"/>
+    <path d="M96 120 L104 120 L100 132 Z" fill="${b.skin}"/>
+  </svg>`;
+}
+function svcSVG(s){
+  return `<svg viewBox="0 0 62 62"><rect width="62" height="62" fill="#22305c"/>
+    <text x="31" y="41" text-anchor="middle" font-size="26">${s.icon}</text></svg>`;
+}
+
+/* ============ ECRÃ 1: BARBEIRO ============ */
+function buildDots(){
+  const el = document.getElementById('barberDots');
+  el.innerHTML = BARBERS.map(b=>`<button class="dot ${b.id===state.barber.id?'sel':''}" onclick="pickBarber(${b.id})">${b.id}</button>`).join('');
+}
+function pickBarber(id){
+  if (id === state.barber.id) return;
+  const photo = document.getElementById('barberPhoto');
+  photo.classList.add('fade-out');
+  setTimeout(()=>{
+    state.barber = BARBERS.find(b=>b.id===id);
+    renderBarber(false);
+    buildDots();
+  }, 280);
+}
+function renderBarber(swap){
+  const b = state.barber;
+  const photo = document.getElementById('barberPhoto');
+  photo.innerHTML = avatarSVG(b);
+  photo.classList.remove('fade-out');
+  document.getElementById('barberName').textContent = b.name;
+  document.getElementById('barberTag').textContent = b.tag;
+  document.getElementById('barberId').textContent = '0'+b.id;
+  const idEl = document.getElementById('barberId');
+  idEl.classList.add('hot');
+  document.getElementById('barberSub').textContent = b.sub;
+  if (swap){ document.getElementById('barberName').classList.add('fade-swap'); }
+}
+
+/* ============ ECRÃ 2: SERVIÇO ============ */
+function renderServices(){
+  const b = state.barber;
+  document.getElementById('svcSummary').innerHTML = `
+    <div class="mini-avatar">${avatarSVG(b)}</div>
+    <div><b>${b.name}</b><span>${b.tag} · Identificação 0${b.id}</span></div>`;
+  document.getElementById('serviceList').innerHTML = SERVICES.map((s,i)=>`
+    <div class="svc ${state.service===s.id?'sel':''}" style="--i:${i}" onclick="pickService('${s.id}')">
+      <div class="svc-img">${svcSVG(s)}</div>
+      <div class="svc-info">
+        <b>${s.name}</b><p>${s.desc}</p>
+        <div class="meta"><span class="price">${fmtKz(s.price)}</span><span class="dur">⏱ ${s.mins} min</span></div>
+      </div>
+      <div class="svc-check">✓</div>
+    </div>`).join('');
+  updateSvcBtn();
+}
+function pickService(id){
+  state.service = id;
+  renderServices();
+}
+function updateSvcBtn(){
+  const s = SERVICES.find(x=>x.id===state.service);
+  const btn = document.getElementById('serviceNext');
+  btn.disabled = !s;
+  document.getElementById('svcPrice').textContent = s ? fmtKz(s.price) : '—';
+}
+
+/* ============ ECRÃ 3: DATA & HORA ============ */
+function shiftMonth(d){
+  state.viewMonth += d;
+  if (state.viewMonth < 0){ state.viewMonth=11; state.viewYear--; }
+  if (state.viewMonth > 11){ state.viewMonth=0; state.viewYear++; }
+  renderCalendar();
+}
+function renderCalendar(){
+  const y = state.viewYear, m = state.viewMonth;
+  document.getElementById('calTitle').textContent =
+    new Date(y,m,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+  const first = new Date(y,m,1).getDay();
+  const days = new Date(y,m+1,0).getDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+  let html = DAYS_PT.map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<first;i++) html += '<div></div>';
+  for(let d=1; d<=days; d++){
+    const dt = new Date(y,m,d);
+    const past = dt < today;
+    const sel = state.date && key(state.date)===key(dt);
+    const isToday = key(dt)===key(today);
+    html += `<button class="day ${past?'off':''} ${isToday?'today':''} ${sel?'sel':''}" ${past?'disabled':''} onclick="pickDate(${y},${m},${d})">${d}</button>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+  renderTimes();
+}
+function pickDate(y,m,d){
+  state.date = new Date(y,m,d);
+  state.time = null;
+  renderCalendar();
+  updateDtBtn();
+}
+function renderTimes(){
+  const grid = document.getElementById('timeGrid');
+  if (!state.date){
+    grid.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);font-size:13px;text-align:center;padding:14px">Seleciona primeiro uma data no calendário.</div>`;
+    return;
+  }
+  // alguns horários "ocupados" deterministicamente por data+barbeiro
+  grid.innerHTML = TIME_SLOTS.map((t,i)=>{
+    const seed = (state.date.getDate()*7 + state.barber.id*3 + i*5) % 10;
+    const taken = seed < 3 || state.taken[key(state.date)+'|'+t];
+    return `<button class="time ${taken?'taken':''} ${state.time===t?'sel':''}" style="--i:${i}" ${taken?'disabled':''} onclick="pickTime('${t}')">${t}</button>`;
+  }).join('');
+}
+function pickTime(t){
+  state.time = t;
+  renderTimes();
+  updateDtBtn();
+}
+function updateDtBtn(){
+  document.getElementById('dtNext').disabled = !(state.date && state.time);
+}
+
+/* ============ ECRÃ 4: REVISÃO ============ */
+function renderReview(){
+  const b = state.barber, s = SERVICES.find(x=>x.id===state.service);
+  document.getElementById('reviewHero').innerHTML = `
+    <div class="big-avatar">${avatarSVG(b)}</div>
+    <h2>${b.name}</h2>
+    <div class="chip">${state.time} · ${fmtDate(state.date)}</div>`;
+  document.getElementById('reviewRows').innerHTML = `
+    <div class="rrow"><span>Cliente</span><b>${CLIENT.name}</b></div>
+    <div class="rrow"><span>Data</span><b>${fmtDate(state.date)}</b></div>
+    <div class="rrow"><span>Horário</span><b class="hl">${state.time}</b></div>
+    <div class="rrow"><span>Serviço</span><b>${s.name}</b></div>
+    <div class="rrow"><span>Duração</span><b>${s.mins} minutos</b></div>
+    <div class="rrow"><span>Barbeiro</span><b>${b.name}</b></div>
+    <div class="rrow total"><span>Total</span><b>${fmtKz(s.price)}</b></div>`;
+}
+
+/* ============ ECRÃ 5: CONFIRMAÇÃO ============ */
+function confirmBooking(){
+  const s = SERVICES.find(x=>x.id===state.service);
+  state.taken[key(state.date)+'|'+state.time] = true;
+  document.getElementById('confirmCard').innerHTML = `
+    <div class="rrow"><span>Barbeiro</span><b>${state.barber.name}</b></div>
+    <div class="rrow"><span>Serviço</span><b>${s.name}</b></div>
+    <div class="rrow"><span>Data</span><b>${fmtDate(state.date)}</b></div>
+    <div class="rrow"><span>Horário</span><b>${state.time}</b></div>
+    <div class="rrow total"><span>Total</span><b>${fmtKz(s.price)}</b></div>`;
+  go('confirm');
+  // reinicia animação do check
+  const ring = document.querySelector('.check-ring');
+  ring.style.animation='none'; ring.offsetHeight; ring.style.animation='';
+  const path = document.querySelector('.check-ring path');
+  path.style.animation='none'; path.offsetHeight; path.style.animation='';
+}
+
+/* ============ ECRÃ 6: WHATSAPP ============ */
+const seenCheck = `<svg viewBox="0 0 16 11" fill="#53bdeb"><path d="M11.07.65l-6 7.1-2.6-2.4-1.2 1.3 3.9 3.6L12.4 1.8z"/><path d="M15.3.65l-6 7.1-.9-.83-1 1.26 2.1 1.97L16.5 1.8z"/></svg>`;
+function msgTime(){ const d=new Date(); return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); }
+function addMsg(text, who='bot', extra=''){
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg '+who;
+  div.innerHTML = `${extra}${text}<span class="time">${msgTime()} ${who==='user'?seenCheck:''}</span>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+function addBookingCard(){
+  const b = state.barber, s = SERVICES.find(x=>x.id===state.service);
+  addMsg('', 'bot', `
+    <div class="wa-card">
+      <div class="wc-photo">${avatarSVG(b)}</div>
+      <div class="wc-body">
+        <b>${b.name}</b>
+        <p>${s.name} · ${fmtKz(s.price)}</p>
+        <div class="wc-when">${state.time} — ${fmtDate(state.date)}</div>
+      </div>
+    </div>`);
+}
+function quickBtn(label, fn, i){
+  return `<button class="qbtn" style="animation-delay:${i*0.08}s" onclick="${fn}">${label}</button>`;
+}
+function setQuick(html){ document.getElementById('waQuick').innerHTML = html; }
+function openWhatsApp(){
+  go('whatsapp');
+  document.getElementById('chat').innerHTML='';
+  setQuick('');
+  const s = SERVICES.find(x=>x.id===state.service);
+  setTimeout(()=> addMsg(`Olá ${CLIENT.name}! 👋 Aqui é da *Barber Mafia*. Recebemos o teu pedido de agendamento.`), 400);
+  setTimeout(()=> addMsg(`✅ Reserva confirmada: *${s.name}* com *${state.barber.name}*, ${state.time} de ${fmtDate(state.date)}.`), 1400);
+  setTimeout(()=> { addBookingCard(); setQuick(
+    quickBtn('✏️ Alterar data/hora','waChange()',0) +
+    quickBtn('❌ Cancelar agendamento','waCancel()',1) +
+    quickBtn('👍 Tudo certo','waOk()',2)); }, 2400);
+}
+function userSay(t){ addMsg(t,'user'); setQuick(''); }
+function waTyping(cb, delay=1000){
+  document.getElementById('waStatus').textContent='a escrever…';
+  setTimeout(()=>{ document.getElementById('waStatus').textContent='online'; cb(); }, delay);
+}
+function waOk(){
+  userSay('Tudo certo, obrado! 💈');
+  waTyping(()=> addMsg('Perfeito! Até breve na Barber Mafia. Estamos ansiosos para te atender. 💪'), 900);
+}
+function waChange(){
+  userSay('Quero alterar a data/hora.');
+  waTyping(()=> addMsg('Sem problema! Vou abrir o agendamento para escolheres uma nova data e horário.'), 900);
+  setTimeout(()=> go('datetime'), 2300);
+}
+function waCancel(){
+  userSay('Quero cancelar o agendamento.');
+  waTyping(()=> addMsg('Confirmas o cancelamento da cita das '+state.time+'?'), 900);
+  setTimeout(()=> setQuick(
+    quickBtn('✔️ Sim, cancelar','waCancelYes()',0)+
+    quickBtn('↩️ Manter agendamento','waOk()',1)), 2000);
+}
+function waCancelYes(){
+  userSay('Sim, cancelar por favor.');
+  state.taken[key(state.date)+'|'+state.time]=false;
+  waTyping(()=> addMsg('❌ Agendamento cancelado. O horário foi libertado. Quando quiseres, é só agendar novamente.'), 900);
+  setTimeout(()=> setQuick(quickBtn('🔁 Novo agendamento','restart()',0)), 2200);
+}
+
+/* ============ ARRANQUE ============ */
+buildDots();
+renderBarber(true);
+setTimeout(()=> go('barber'), 2400);
+</script>
+</body>
+</html>
